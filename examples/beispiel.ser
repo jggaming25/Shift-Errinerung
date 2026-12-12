@@ -1,0 +1,26 @@
+{
+  "format": "shift-errinerung",
+  "version": 1,
+  "shifts": [
+    {
+      "id": "demo-1",
+      "date": "2026-12-11",
+      "type": "FDL",
+      "title": "Stellwerk BHBF",
+      "location": "BHBF",
+      "start": "18:00",
+      "end": "21:00",
+      "notes": "Beispiel"
+    },
+    {
+      "id": "demo-2",
+      "date": "2026-12-12",
+      "type": "TF",
+      "title": "Duty 35 – OZ → AK",
+      "route": "OZ → AK",
+      "start": "08:21",
+      "end": "12:40",
+      "notes": ""
+    }
+  ]
+}
