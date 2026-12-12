@@ -1,60 +1,52 @@
-name: Build Windows installer and Android APK
+name: Build Windows installer
+
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r requirements.txt
-      - name: Set release version
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Set release version from tag
+        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
           $v = "${{ github.ref_name }}".TrimStart("v")
           (Get-Content app.py) -replace 'VERSION = ".*"', "VERSION = `"$v`"" | Set-Content app.py
           (Get-Content installer.iss) -replace '#define MyAppVersion ".*"', "#define MyAppVersion `"$v`"" | Set-Content installer.iss
-      - run: pyinstaller --noconfirm --clean ShiftErrinerung.spec
-      - uses: Minionguyjpro/Inno-Setup-Action@v1.2.5
+
+      - name: Build executable
+        run: pyinstaller --noconfirm --clean ShiftErrinerung.spec
+
+      - name: Build installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.5
         with:
           path: installer.iss
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
           name: Windows-Installer
           path: installer/Shift-Errinerung-Setup.exe
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: installer/Shift-Errinerung-Setup.exe
 
-  android:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
-      - name: Build APK
-        run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-      - uses: softprops/action-gh-release@v2
+      - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Shift Errinerung ${{ github.ref_name }}
+          generate_release_notes: true
+          files: installer/Shift-Errinerung-Setup.exe

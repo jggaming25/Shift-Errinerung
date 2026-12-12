@@ -1,20 +1,34 @@
-# Shift Errinerung 2.0
+# Shift Errinerung 2.1
 
-Modernisierte Windows-Desktop-App plus Android-App-Projekt. Beide verwenden dasselbe `.ser`-Format (JSON, Version 1).
+Schlanke Windows-Desktop-App für FDL- und TF-Dienste – mit eigenem Ladebildschirm,
+automatischen Updates und Erinnerungen, die auch bei aktivem Windows-Modus
+„Nicht stören“ erscheinen.
 
 ## Funktionen
 - Modernes dunkles Design mit animiertem Akzent und Statusanzeige
+- Eigener Ladebildschirm beim Start (Logo, Fortschritt, Statusmeldungen)
 - FDL- und TF-Dienste getrennt erkennbar
 - Übersicht mit Anzahl und nächstem Dienst
-- Lokale Datenspeicherung
+- Lokale Datenspeicherung – kein Konto, kein eigener Server
 - Erinnerungen: erster Dienst pro Tag 30 Minuten vor Beginn; weitere Starts und jedes Ende 20 Minuten vorher
-- `.ser` importieren/exportieren – zwischen Windows und Android austauschbar
-- Kein Konto und kein eigener Server erforderlich
-- GitHub Actions baut Windows-Installer und Android-APK bei einem Release-Tag
+- Benachrichtigungen als eigenes Topmost-Fenster – **auch bei „Nicht stören“ / Fokusassistent**
+- Automatische Updates über GitHub Releases: prüfen, herunterladen, installieren, neu starten
+- Optionaler Autostart mit Windows
+- `.ser` importieren/exportieren
+- Keine erfundenen Beispieltermine mit geratenen Kalenderdaten
 
-**Wichtig:** Es werden keine Beispieltermine mit geratenen Kalenderdaten vorausgefüllt.
+## Installation
 
-## Windows starten
+Die aktuelle Version als Setup herunterladen und installieren. Updates erledigt die
+App selbst: Beim Start und danach regelmäßig wird das neueste GitHub-Release geprüft,
+der Installer im Hintergrund geladen und installiert.
+
+Die Option **„Updates automatisch prüfen, herunterladen und installieren“** lässt sich
+unter **Einstellungen & Hilfe** deaktivieren. Dort gibt es außerdem
+**„Benachrichtigung testen“**, um die Erinnerung – auch bei aktivem „Nicht stören“ –
+direkt auszuprobieren.
+
+## Aus dem Quellcode starten
 Python 3.11+:
 ```powershell
 py -m venv .venv
@@ -22,24 +36,31 @@ py -m venv .venv
 pip install -r requirements.txt
 python app.py
 ```
-Für die Windows-EXE:
+
+## Windows-EXE und Installer bauen
 ```powershell
 pip install -r requirements.txt
 pyinstaller --noconfirm --clean ShiftErrinerung.spec
 ```
-Installer mit Inno Setup 6 über `installer.iss` erstellen.
+Danach `installer.iss` mit Inno Setup 6 kompilieren. Alternativ `build_windows.bat`
+ausführen.
 
-## Android APK bauen
-1. Android Studio installieren.
-2. Den Ordner `android` als Projekt öffnen.
-3. Gradle-Synchronisierung abwarten.
-4. Menü **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-5. Die APK liegt danach unter `android/app/build/outputs/apk/debug/app-debug.apk`.
+## Release & Auto-Update
+1. Version in `app.py` und `installer.iss` anpassen (oder direkt den Tag verwenden).
+2. Tag erstellen und pushen:
+   ```powershell
+   git tag v2.1.0
+   git push origin v2.1.0
+   ```
+3. GitHub Actions baut den Windows-Installer und hängt ihn an das Release.
+   Die App vergleicht ihre Version mit dem neuesten Release-Tag und aktualisiert sich
+   automatisch.
 
-Die APK kann auch automatisch durch GitHub Actions gebaut werden: Repository hochladen, einen Tag wie `v2.0.0` erstellen und pushen. Der Workflow baut den Windows-Installer und die Android-APK. Beide Dateien werden an das GitHub-Release angehängt.
-
-## Android-Erinnerungen
-Die App plant lokale Android-Benachrichtigungen. Beim ersten Start muss die Benachrichtigungsberechtigung erlaubt werden. Android 12+ kann zusätzlich die Einstellung für exakte Alarme verlangen; wenn sie nicht erlaubt ist, wird ein weniger exakter Alarm verwendet. Hersteller-Energiesparfunktionen können Benachrichtigungen verzögern. Nach einem Neustart plant die App gespeicherte Erinnerungen erneut.
+## Benachrichtigungen bei „Nicht stören“
+Windows-Toasts werden vom Fokusassistenten bzw. „Nicht stören“ blockiert. Deshalb
+verwendet Shift Errinerung keine System-Toasts, sondern ein eigenes, immer sichtbares
+Fenster oben rechts. Dieses Fenster ist von den Windows-Benachrichtigungseinstellungen
+unabhängig und bleibt auch bei aktivem „Nicht stören“ sichtbar. Ein Klick öffnet die App.
 
 ## `.ser`-Format Version 1
 UTF-8-JSON:
@@ -61,9 +82,13 @@ UTF-8-JSON:
   ]
 }
 ```
-Pflichtfelder: `date`, `type` (`FDL` oder `TF`), `title`, `start`, `end`. Optionale Felder: `id`, `location`, `route`, `notes`. Endzeit kleiner oder gleich Startzeit bedeutet Ende am Folgetag.
+Pflichtfelder: `date`, `type` (`FDL` oder `TF`), `title`, `start`, `end`.
+Optionale Felder: `id`, `location`, `route`, `notes`. Endzeit kleiner oder gleich
+Startzeit bedeutet Ende am Folgetag.
 
 ## Projektstruktur
-- `app.py`: Windows-App
-- `android/`: native Android-App in Kotlin/Jetpack Compose
-- `.github/workflows/release.yml`: baut Windows-Installer und Android-APK
+- `app.py`: Windows-App (Tkinter)
+- `installer.iss`: Inno-Setup-Skript
+- `ShiftErrinerung.spec`: PyInstaller-Build
+- `.github/workflows/release.yml`: baut den Windows-Installer und veröffentlicht das Release
+- `examples/beispiel.ser`: Beispieldatei für den Import
